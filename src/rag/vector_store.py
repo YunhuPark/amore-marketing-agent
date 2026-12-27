@@ -21,14 +21,16 @@ logger = logging.getLogger(__name__)
 # 경로 설정
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
-CHROMA_DIR = PROJECT_ROOT / "chroma_db"
 
 # .env 파일 로드
 env_path = PROJECT_ROOT / "config" / ".env"
 load_dotenv(env_path)
 
 # 임베딩 모델 설정
-EMBEDDING_MODEL = "models/text-embedding-004"
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
+
+# 임베딩 모델마다 벡터 길이가 다르다. 모델별 폴더에 두어야 예전 모델로 만든 DB를 새 모델로 검색하는 일이 없다.
+CHROMA_DIR = PROJECT_ROOT / "chroma_db" / EMBEDDING_MODEL.split("/")[-1]
 
 
 class ProductVectorStore:
@@ -155,8 +157,11 @@ class ProductVectorStore:
                 embedding_function=self.embeddings,
                 persist_directory=str(CHROMA_DIR)
             )
-            logger.info(f"벡터 DB 로드 완료 (저장 위치: {CHROMA_DIR})")
-            return self.vectorstore
+            if self.vectorstore.get(limit=1)["ids"]:
+                logger.info(f"벡터 DB 로드 완료 (저장 위치: {CHROMA_DIR})")
+                return self.vectorstore
+            # 구축 도중 실패하면(임베딩 API 오류 등) 빈 DB가 남는다. 그대로 쓰면 추천 제품이 늘 0개가 된다.
+            logger.warning("저장된 벡터 DB가 비어 있어 다시 구축합니다...")
 
         # 새로운 DB 구축
         logger.info("새로운 벡터 DB를 구축합니다...")

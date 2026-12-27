@@ -1,0 +1,21 @@
+# 메시지 품질 평가. 고객 10명 × 목적 3가지 = 30개를 실제로 만들어 규칙으로 검사한다.
+#   npx promptfoo@0.128.0 eval -c eval/promptfooconfig.yaml -o eval/results.json --no-cache
+# GOOGLE_API_KEY(config/.env)가 필요하고, Gemini를 30번 부른다.
+description: CRM 메시지 규칙 검사
+prompts:
+  - '{{customer_id}} {{purpose}}'
+providers:
+  - id: file://provider.py
+    label: 앱과 같은 코드
+    config:
+      workers: 1
+evaluateOptions:
+  maxConcurrency: 1
+defaultTest:
+  assert:
+    - type: python
+      value: file://checks.py
+tests:
+  - vars:
+      customer_id: [C001, C002, C003, C004, C005, C006, C007, C008, C009, C010]
+      purpose: [신제품_소개, 시즌_프로모션, 재구매_유도]
