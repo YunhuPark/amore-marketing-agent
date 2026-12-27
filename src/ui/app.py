@@ -18,7 +18,8 @@ def esc(value) -> str:
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.agent.message_generator import CRMMessageGenerator
+from src.agent.message_generator import CRMMessageGenerator, MODEL_NAME
+from src.rag.vector_store import EMBEDDING_MODEL
 
 # 페이지 설정
 st.set_page_config(
@@ -189,8 +190,8 @@ def main():
         st.markdown("---")
         st.markdown("### ℹ️ 시스템 정보")
         st.info(f"""
-        - LLM: Google Gemini Pro
-        - 임베딩: text-embedding-004
+        - LLM: {MODEL_NAME.split('/')[-1]}
+        - 임베딩: {EMBEDDING_MODEL.split('/')[-1]}
         - 벡터 DB: ChromaDB
         - 페르소나: {len(personas)}명
         - 제품: 50개

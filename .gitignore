@@ -53,3 +53,7 @@ cookies.txt
 *.key
 token*.json
 credentials*.json
+
+# 벡터 DB (모델별 폴더)와 평가 결과
+chroma_db/
+eval/results.json

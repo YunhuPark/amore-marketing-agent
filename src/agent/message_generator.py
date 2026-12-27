@@ -34,7 +34,7 @@ env_path = PROJECT_ROOT / "config" / ".env"
 load_dotenv(env_path)
 
 # LLM 모델 설정
-MODEL_NAME = "models/gemini-2.5-flash"  # Google API에서 확인된 실제 모델명
+MODEL_NAME = os.getenv("GEMINI_MODEL", "models/gemini-3.5-flash-lite")
 TEMPERATURE = 0.7
 
 
