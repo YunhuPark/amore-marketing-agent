@@ -50,6 +50,8 @@ npx promptfoo@0.128.0 eval -c eval/promptfooconfig.yaml -o eval/results.json --n
 
 글자 수, 추천하지 않은 제품이나 없는 가격·할인율을 지어냈는지, 의약품으로 오해할 말, 고객 ID 노출, 브랜드 말투를 봅니다(`eval/checks.py`). 문장이 매력적인지는 판단하지 않고, 법률 검토를 대신하지도 않습니다. Node 22.22 이상이 필요합니다.
 
+내 컴퓨터에 설치하지 않고 GitHub에서도 돌릴 수 있습니다. 저장소 **Settings → Secrets and variables → Actions**에 `GOOGLE_API_KEY`를 추가하고, **Actions → 메시지 품질 평가 → Run workflow**를 누르면 결과가 실행 화면에 표로 나옵니다.
+
 ## 아직 확인하지 못한 것
 
 - 종료된 모델을 새 모델로 바꿨습니다: 임베딩 `text-embedding-004` → `gemini-embedding-001`, 문구 `gemini-2.5-flash` → `gemini-3.5-flash-lite`. **실제 키로 전체 흐름을 돌려 보지는 않았습니다.** 다른 모델은 `EMBEDDING_MODEL`, `GEMINI_MODEL` 환경 변수로 바꿉니다.
