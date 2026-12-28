@@ -1,0 +1,55 @@
+name: 메시지 품질 평가
+
+# Actions 탭에서 직접 누를 때만 돈다. 저장소 비밀값 GOOGLE_API_KEY가 필요하고, Gemini를 30번쯤 부른다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 키가 있는지 확인
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_API_KEY" ]; then
+            echo "::error::비밀값 GOOGLE_API_KEY가 없습니다. Settings → Secrets and variables → Actions에서 추가하세요."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pip install -q -r requirements.txt
+      - name: 메시지 30개를 만들어 검사
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+          PROMPTFOO_PYTHON: python
+        run: |
+          # promptfoo는 규칙에 걸린 메시지가 있으면 100으로 끝난다. 그것은 결과이지 실행 실패가 아니다.
+          code=0
+          npx --yes promptfoo@0.128.0 eval -c eval/promptfooconfig.yaml -o eval/results.json --no-cache --no-progress-bar > eval/log.txt 2>&1 || code=$?
+          tail -40 eval/log.txt
+          if [ "$code" -ne 0 ] && [ "$code" -ne 100 ]; then exit "$code"; fi
+      - name: 결과 요약
+        if: ${{ !cancelled() }}
+        run: python eval/summary.py eval/results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: eval-results
+          path: eval/results.json
+          if-no-files-found: ignore
