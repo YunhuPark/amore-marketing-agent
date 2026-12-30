@@ -12,10 +12,13 @@ def get_marketing_message(topic):
     """
     주제(topic)를 받아서 마케팅 메시지를 생성하는 함수
     """
+    if not isinstance(topic, str) or not topic.strip():
+        raise ValueError("마케팅 주제를 입력해주세요.")
+
     api_key = os.getenv("GOOGLE_API_KEY")
     
     if not api_key:
-        return "오류: .env 파일에 GOOGLE_API_KEY가 설정되지 않았습니다."
+        raise ValueError(".env 파일에 GOOGLE_API_KEY가 설정되지 않았습니다.")
 
     # LLM 설정 (최신 모델)
     llm = ChatGoogleGenerativeAI(
@@ -35,5 +38,8 @@ def get_marketing_message(topic):
     
     # 실행 (이제 .content를 붙일 필요 없이 바로 글자가 나옵니다)
     response = chain.invoke({"topic": topic})
+
+    if not isinstance(response, str) or not response.strip():
+        raise ValueError("AI가 비어 있거나 올바르지 않은 메시지를 반환했습니다. 다시 생성해주세요.")
     
     return response
