@@ -191,6 +191,9 @@ class CRMMessageGenerator:
         """
         logger.info(f"CRM 메시지 생성 시작 - 고객: {customer_id}, 목적: {purpose}")
 
+        if type(num_products) is not int or num_products <= 0:
+            raise ValueError("추천 제품 개수는 양의 정수여야 합니다.")
+
         # 1. 페르소나 정보 가져오기
         if customer_id not in self.personas:
             raise ValueError(f"고객 ID '{customer_id}'를 찾을 수 없습니다.")
@@ -218,6 +221,9 @@ class CRMMessageGenerator:
             query=search_query,
             k=num_products
         )
+
+        if not search_results:
+            raise ValueError("추천할 제품을 찾지 못했습니다. 제품 데이터를 확인해주세요.")
 
         # 4. 제품 정보 포맷팅
         product_info_parts = []
@@ -252,22 +258,17 @@ class CRMMessageGenerator:
         })
 
         # 6. 결과 파싱
-        lines = message.strip().split('\n')
-        title = ""
-        body = ""
-
-        for line in lines:
-            line = line.strip()
-            if line.startswith("제목:"):
-                title = line.replace("제목:", "").strip()
-            elif line.startswith("본문:"):
-                body = line.replace("본문:", "").strip()
-            elif title and not body:  # 제목 다음 줄이 본문일 수 있음
-                if not line.startswith("제목:") and line:
-                    body = line
-            elif body:  # 본문이 여러 줄일 수 있음
-                if line and not line.startswith("제목:") and not line.startswith("본문:"):
-                    body += " " + line
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError("AI 응답이 비어 있거나 문자열이 아닙니다. 다시 생성해주세요.")
+        lines = [line.strip() for line in message.splitlines() if line.strip()]
+        if (not lines[0].startswith("제목:") or len(lines) < 2
+                or not lines[1].startswith("본문:")
+                or any(line.startswith(("제목:", "본문:")) for line in lines[2:])):
+            raise ValueError("AI 응답의 제목·본문 형식이 올바르지 않습니다. 다시 생성해주세요.")
+        title = lines[0].partition(":")[2].strip()
+        body = " ".join([lines[1].partition(":")[2].strip(), *lines[2:]]).strip()
+        if not title or not body or len(title) > 40 or len(body) > 350:
+            raise ValueError("AI 제목은 1~40자, 본문은 1~350자여야 합니다. 다시 생성해주세요.")
 
         logger.info("CRM 메시지 생성 완료")
 
